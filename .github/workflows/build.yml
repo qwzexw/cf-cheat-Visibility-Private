@@ -1,53 +1,25 @@
 name: Build CF Cheat
-
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v3
-        with:
-          submodules: recursive
-
       - name: Setup Android NDK
         uses: nttld/setup-ndk@v1
         with:
           ndk-version: r25c
           add-to-path: true
-
       - name: Clone ImGui
-        run: |
-          git clone --depth=1 https://github.com/ocornut/imgui.git imgui
-          mkdir -p imgui/backends
-
-      -       - name: Get Dobby prebuilt
+        run: git clone --depth=1 https://github.com/ocornut/imgui.git imgui
+      - name: Get Dobby prebuilt
         run: |
           mkdir -p dobby
-          curl -L https://github.com/jmpews/Dobby/releases/download/alpha-dev/libdobby.a \
-            -o dobby/libdobby.a || \
-          curl -L https://github.com/destfireplace/dobby-prebuilt/raw/main/arm64/libdobby.a \
-            -o dobby/libdobby.a
-        run: |
-          git clone --depth=1 https://github.com/jmpews/Dobby.git dobby_src
-          cd dobby_src
-          mkdir build && cd build
-          cmake .. \
-            -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake \
-            -DANDROID_ABI=arm64-v8a \
-            -DANDROID_PLATFORM=android-24 \
-            -DdobbySharedLibrary=OFF \
-            -DCMAKE_BUILD_TYPE=Release
-          make -j$(nproc)
-          cd ../..
-          mkdir -p dobby
-          cp dobby_src/build/libdobby.a dobby/
-
+          wget -q https://github.com/Mufanc/dobby-prebuilt/raw/master/arm64-v8a/libdobby.a -O dobby/libdobby.a
       - name: Build cheat
         run: |
           $ANDROID_NDK_HOME/ndk-build \
@@ -55,7 +27,6 @@ jobs:
             NDK_APPLICATION_MK=Application.mk \
             APP_BUILD_SCRIPT=Android.mk \
             -j$(nproc)
-
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
