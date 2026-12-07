@@ -1,0 +1,57 @@
+name: Build CF Cheat
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+        with:
+          submodules: recursive
+
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r25c
+          add-to-path: true
+
+      - name: Clone ImGui
+        run: |
+          git clone --depth=1 https://github.com/ocornut/imgui.git imgui
+          mkdir -p imgui/backends
+
+      - name: Clone Dobby and build
+        run: |
+          git clone --depth=1 https://github.com/jmpews/Dobby.git dobby_src
+          cd dobby_src
+          mkdir build && cd build
+          cmake .. \
+            -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DdobbySharedLibrary=OFF \
+            -DCMAKE_BUILD_TYPE=Release
+          make -j$(nproc)
+          cd ../..
+          mkdir -p dobby
+          cp dobby_src/build/libdobby.a dobby/
+
+      - name: Build cheat
+        run: |
+          $ANDROID_NDK_HOME/ndk-build \
+            NDK_PROJECT_PATH=. \
+            NDK_APPLICATION_MK=Application.mk \
+            APP_BUILD_SCRIPT=Android.mk \
+            -j$(nproc)
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: libcf_cheat
+          path: libs/arm64-v8a/libcf_cheat.so
