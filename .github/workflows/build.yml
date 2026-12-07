@@ -26,7 +26,13 @@ jobs:
           git clone --depth=1 https://github.com/ocornut/imgui.git imgui
           mkdir -p imgui/backends
 
-      - name: Clone Dobby and build
+      -       - name: Get Dobby prebuilt
+        run: |
+          mkdir -p dobby
+          curl -L https://github.com/jmpews/Dobby/releases/download/alpha-dev/libdobby.a \
+            -o dobby/libdobby.a || \
+          curl -L https://github.com/destfireplace/dobby-prebuilt/raw/main/arm64/libdobby.a \
+            -o dobby/libdobby.a
         run: |
           git clone --depth=1 https://github.com/jmpews/Dobby.git dobby_src
           cd dobby_src
